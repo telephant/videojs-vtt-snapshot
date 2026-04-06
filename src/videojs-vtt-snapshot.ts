@@ -24,6 +24,8 @@ interface VTTCue {
   text: string;
 }
 
+const SNAPSHOT_OFFSET_BOTTOM = 70;
+
 /**
  * Video.js plugin for displaying thumbnails from VTT files when hovering over the progress bar
  */
@@ -32,6 +34,7 @@ export class VideojsVttSnapshot {
   private options: VideojsVttSnapshotOptions;
   private cues: VTTCue[] = [];
   private snapshotElement: HTMLElement | null = null;
+  private arrowElement: HTMLElement | SVGSVGElement | null = null;
   private initPromise: Promise<void>;
   private rafPending: number | null = null;
   private lastMouseEvent: { event: MouseEvent; barRect: DOMRect } | null = null;
@@ -70,7 +73,7 @@ export class VideojsVttSnapshot {
       if (this.options.snapshotStyle) {
         Object.assign(this.snapshotElement.style, this.options.snapshotStyle);
       }
-      
+
       const playerEl = this.player.el();
       if (!playerEl) return;
 
@@ -84,6 +87,25 @@ export class VideojsVttSnapshot {
       `;
       playerEl.appendChild(styleEl);
       playerEl.appendChild(this.snapshotElement);
+
+      if (this.options.arrow) {
+        this.arrowElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        this.arrowElement.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        this.arrowElement.setAttribute('width', '15');
+        this.arrowElement.setAttribute('height', '11');
+        this.arrowElement.setAttribute('viewBox', '0 0 15 11');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M5.79794 10.2C6.55441 11.2667 8.44559 11.2667 9.20206 10.2L14.7338 2.4C15.4902 1.33333 14.5446 0 13.0317 0H1.9683C0.45536 0 -0.49023 1.33333 0.266242 2.4L5.79794 10.2Z');
+        path.setAttribute('fill', 'currentColor');
+        this.arrowElement.appendChild(path);
+        Object.assign(this.arrowElement.style, {
+          position: 'absolute',
+          pointerEvents: 'none',
+          zIndex: '100',
+          display: 'none',
+        });
+        playerEl.appendChild(this.arrowElement);
+      }
       
       // Hide snapshot initially
       this.hideSnapshot();
@@ -259,28 +281,19 @@ export class VideojsVttSnapshot {
   private showSnapshot(data: SnapshotData, event: MouseEvent, barRect: DOMRect): void {
     if (!this.snapshotElement) return;
 
-    // Position the snapshot element
-    const snapshotRect = this.snapshotElement.getBoundingClientRect();
-    let centerX = event.clientX - snapshotRect.width / 2;
+    // Position relative to player element (absolute positioning parent)
+    const playerRect = this.player.el().getBoundingClientRect();
+    let centerX = event.clientX - playerRect.left - data.w / 2;
 
-    // check the bound of video container.
-    const videoContainer = this.player.el().parentElement;
-    if (videoContainer) {
-      const videoContainerRect = videoContainer.getBoundingClientRect();
-      if (
-        centerX + data.w > videoContainerRect.width
-        || centerX < 0
-      ) {
-        centerX = Math.max(0, Math.min(videoContainerRect.width - data.w, centerX));
-      }
-    }
+    // Clamp within player bounds
+    centerX = Math.max(0, Math.min(playerRect.width - data.w, centerX));
     
     // Set the position and background
     Object.assign(this.snapshotElement.style, {
       display: 'block',
       position: 'absolute',
       left: `${centerX}px`,
-      bottom: `${barRect.height + 60}px`, // 10px above the progress bar
+      bottom: `${barRect.height + SNAPSHOT_OFFSET_BOTTOM}px`, // 10px above the progress bar
       width: `${data.w}px`,
       height: `${data.h}px`,
       backgroundImage: `url(${data.src})`,
@@ -288,11 +301,22 @@ export class VideojsVttSnapshot {
       backgroundRepeat: 'no-repeat',
       backgroundSize: 'auto'
     });
+
+    if (this.arrowElement && this.options.arrow) {
+      Object.assign(this.arrowElement.style, this.options.arrow, {
+        display: 'block',
+        left: `${centerX + data.w / 2 - 7}px`,
+        bottom: `${barRect.height + SNAPSHOT_OFFSET_BOTTOM - 9}px`,
+      });
+    }
   }
 
   private hideSnapshot(): void {
     if (this.snapshotElement) {
       this.snapshotElement.style.display = 'none';
+    }
+    if (this.arrowElement) {
+      this.arrowElement.style.display = 'none';
     }
   }
 
@@ -311,6 +335,9 @@ export class VideojsVttSnapshot {
   dispose(): void {
     if (this.snapshotElement && this.snapshotElement.parentNode) {
       this.snapshotElement.parentNode.removeChild(this.snapshotElement);
+    }
+    if (this.arrowElement && this.arrowElement.parentNode) {
+      this.arrowElement.parentNode.removeChild(this.arrowElement);
     }
   }
 }

@@ -44,6 +44,12 @@ export interface VideojsVttSnapshotOptions {
    * Callback when mouse leaves the progress bar
    */
   onLeave?: () => void;
+
+  /**
+   * Arrow configuration. If provided, an arrow is shown below the snapshot.
+   * Use CSS style properties to control its appearance (e.g. { fill: 'red' }).
+   */
+  arrow?: Partial<CSSStyleDeclaration>;
 }
 
 /**

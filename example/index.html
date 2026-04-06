@@ -30,7 +30,7 @@
   <video id="my-video" class="video-js" controls preload="auto" width="640" height="264">
     <!-- for local testing -->
     <source src="./video.mp4" type="video/mp4">
-    <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+    <source src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" type="video/mp4">
   </video>
 
   <script src="https://unpkg.com/video.js/dist/video.min.js"></script>
@@ -57,9 +57,12 @@
       // Initialize the plugin
       const instance = player.vttSnapshot({
         vttUrl: './thumbnails.vtt',
-        snapshotClass: 'vjs-vtt-snapshot',
+        // snapshotClass: 'vjs-vtt-snapshot',
         snapshotStyle: {
-          border: '2px solid white'
+          border: '2px solid red',
+        },
+        arrow: {
+          color: 'red',
         },
         beforeHovering: (data) => {
           console.log('beforeHovering at time:', data.time);
